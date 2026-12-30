@@ -23,7 +23,16 @@ jobs:
         working-directory: mdk
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          # Versão fixa do ForgeGradle: não depende de consultar a lista de versões
+          sed -i "s/\(id 'net.minecraftforge.gradle' version \)'[^']*'/\1'6.0.46'/" build.gradle
+          grep "net.minecraftforge.gradle" build.gradle
+          # Tenta até 3 vezes, caso o servidor do Forge falhe
+          for i in 1 2 3; do
+            ./gradlew build --no-daemon --refresh-dependencies && exit 0
+            echo "Tentativa $i falhou"
+            sleep 60
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: destino-mod
